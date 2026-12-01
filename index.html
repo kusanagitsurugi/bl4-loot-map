@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Borderlands 4 — Карта лута Кайроса</title>
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">BL4</div>
+      <div class="brand-text">
+        <h1>Карта лута Кайроса</h1>
+        <span id="statsBadge" class="stats-badge">51 босс · 167 предметов</span>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Поиск: вещь (Свинцовый шарик), босс (Волнолом) или локация (Вялодолье)..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn hidden" title="Очистить поиск">&times;</button>
+      </div>
+      <div id="searchDropdown" class="search-dropdown hidden"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="rafaFilterBtn" class="chip chip-rafa" title="Показать только боссов с топ-лутом для Рафы">
+        ★ Для Рафы
+      </button>
+      <button id="shareMapBtn" class="btn-share" title="Скопировать ссылку на текущую карту / поиск">
+        Поделиться
+      </button>
+    </div>
+  </header>
+
+  <div class="filterbar">
+    <div class="filter-group" id="categoryFilters">
+      <button class="chip active" data-cat="all">Все</button>
+      <button class="chip" data-cat="shotgun">Дробовики</button>
+      <button class="chip" data-cat="smg">ПП</button>
+      <button class="chip" data-cat="ar">Штурмовые</button>
+      <button class="chip" data-cat="pistol">Пистолеты</button>
+      <button class="chip" data-cat="sniper">Снайперки</button>
+      <button class="chip" data-cat="heavy">Тяжелое</button>
+      <button class="chip" data-cat="shield">Щиты</button>
+      <button class="chip" data-cat="grenade">Гранаты</button>
+      <button class="chip" data-cat="repkit">Репкиты</button>
+      <button class="chip" data-cat="classmod">Класс-моды</button>
+    </div>
+
+    <div class="layer-toggles">
+      <label class="toggle-item">
+        <input type="checkbox" id="toggleRegions" checked />
+        <span>Локации</span>
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="toggleEncores" />
+        <span>Бис-машины (42)</span>
+      </label>
+      <label class="toggle-item">
+        <input type="checkbox" id="toggleFastTravels" />
+        <span>Телепорты (50)</span>
+      </label>
+      <span id="farmedCounter" class="farmed-counter" title="Отмечено выбитых предметов">Выбито: 0</span>
+    </div>
+  </div>
+
+  <main class="main-layout">
+    <div id="map"></div>
+
+    <aside id="detailsPanel" class="details-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div id="panelTypeBadge" class="type-badge"></div>
+          <h2 id="panelTitleRu"></h2>
+          <div id="panelTitleEn" class="subtitle-en"></div>
+        </div>
+        <button id="closePanelBtn" class="close-panel-btn" title="Закрыть">&times;</button>
+      </div>
+
+      <div class="panel-meta">
+        <div class="meta-row">
+          <span class="meta-label">Локация:</span>
+          <span id="panelLocation" class="meta-val"></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Бис-машина:</span>
+          <span id="panelEncore" class="meta-val"></span>
+        </div>
+      </div>
+
+      <div id="panelAccessBox" class="access-box">
+        <div class="access-title">Как добраться</div>
+        <div id="panelAccessText" class="access-text"></div>
+        <button id="showFtBtn" class="btn-ft-sm hidden">Показать ближайший телепорт</button>
+      </div>
+
+      <div class="panel-actions">
+        <button id="shareBossBtn" class="btn-primary-sm">Копировать ссылку на босса</button>
+        <button id="centerBossBtn" class="btn-ghost-sm">Центрировать</button>
+      </div>
+
+      <h3 class="drops-heading">Закреплённый лут</h3>
+      <div id="panelDrops" class="drops-list"></div>
+    </aside>
+
+    <div class="legend-box">
+      <div class="legend-header">
+        <span class="legend-title">Обозначения (фильтр)</span>
+        <button id="legendResetBtn" class="legend-reset hidden">Сброс</button>
+      </div>
+      <div class="legend-row" data-type="story_boss"><span class="dot dot-story"></span> Сюжет / Мировой босс</div>
+      <div class="legend-row" data-type="auger_mine"><span class="dot dot-mine"></span> Шахта бурильщиков</div>
+      <div class="legend-row" data-type="order_bunker"><span class="dot dot-bunker"></span> Бункер Ордена</div>
+      <div class="legend-row" data-type="drill_site"><span class="dot dot-drill"></span> Площадка дергунов</div>
+      <div class="legend-row" data-type="vault_boss"><span class="dot dot-vault"></span> Страж Хранилища</div>
+      <div class="legend-row" data-type="raid_dlc"><span class="dot dot-raid"></span> Рейд / DLC-босс</div>
+      <div class="legend-row" data-type="rafa"><span class="dot dot-rafa"></span> ★ Есть топ-лут для Рафы</div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden">Ссылка скопирована!</div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="js/loot_db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
