@@ -157,11 +157,23 @@
     return true;
   }
 
+  const ICON_PATHS = {
+    story_boss: "assets/icons/story_boss.png",
+    auger_mine: "assets/icons/auger_mine.png",
+    order_bunker: "assets/icons/order_bunker.png",
+    drill_site: "assets/icons/drill_site.png",
+    vault_boss: "assets/icons/vault_boss.png",
+    raid_boss: "assets/icons/raid_boss.png",
+    dlc_boss: "assets/icons/raid_boss.png",
+    encore: "assets/icons/encore.png",
+    fast_travel: "assets/icons/fast_travel.png",
+  };
+
   function createBossIcon(boss, isMatch, isSelected) {
     const rafa = bossHasRafa(boss);
-    const glyph = rafa ? "★" : "•";
+    const iconUrl = ICON_PATHS[boss.type] || ICON_PATHS.story_boss;
     const cls = [
-      "marker-pin",
+      "mg-pin",
       `pin-${boss.type}`,
       rafa ? "is-rafa" : "",
       isSelected ? "is-selected" : "",
@@ -170,11 +182,13 @@
       .filter(Boolean)
       .join(" ");
 
+    const rafaStar = rafa ? `<span class="rafa-badge">★</span>` : "";
+
     return L.divIcon({
       className: "",
-      html: `<div class="${cls}">${glyph}</div>`,
-      iconSize: [26, 26],
-      iconAnchor: [13, 13],
+      html: `<div class="${cls}"><img src="${iconUrl}" alt="" />${rafaStar}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
     });
   }
 
@@ -197,7 +211,7 @@
       const dropSummary = boss.drops.slice(0, 3).map((d) => d.ru || d.en).join(", ");
       marker.bindTooltip(`${titleText}<br><small>${dropSummary}</small>`, {
         direction: "top",
-        offset: [0, -10],
+        offset: [0, -12],
         className: "boss-tooltip",
       });
 
@@ -212,15 +226,25 @@
   // Render optional layers
   db.encores.forEach((e) => {
     const m = L.marker(pxToLatLng(e.px), {
-      icon: L.divIcon({ className: "", html: `<div class="encore-pin"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }),
-    }).bindTooltip(`${e.ru}`, { className: "boss-tooltip" });
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="mg-encore-pin"><img src="${ICON_PATHS.encore}" alt="" /></div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      }),
+    }).bindTooltip(`${e.ru}`, { className: "boss-tooltip", offset: [0, -10] });
     m.addTo(encoreLayer);
   });
 
   db.fast_travels.forEach((ft) => {
     const m = L.marker(pxToLatLng(ft.px), {
-      icon: L.divIcon({ className: "", html: `<div class="ft-pin"></div>`, iconSize: [12, 12], iconAnchor: [6, 6] }),
-    }).bindTooltip(`Телепорт: ${ft.ru || ft.en}`, { className: "boss-tooltip" });
+      icon: L.divIcon({
+        className: "",
+        html: `<div class="mg-ft-pin"><img src="${ICON_PATHS.fast_travel}" alt="" /></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      }),
+    }).bindTooltip(`Телепорт: ${ft.ru || ft.en}`, { className: "boss-tooltip", offset: [0, -8] });
     m.addTo(ftLayer);
   });
 
@@ -600,5 +624,23 @@
     }
   }
 
+  function initLegendIcons() {
+    const mapDot = {
+      "dot-story": ICON_PATHS.story_boss,
+      "dot-mine": ICON_PATHS.auger_mine,
+      "dot-bunker": ICON_PATHS.order_bunker,
+      "dot-drill": ICON_PATHS.drill_site,
+      "dot-vault": ICON_PATHS.vault_boss,
+      "dot-raid": ICON_PATHS.raid_boss,
+    };
+    Object.entries(mapDot).forEach(([cls, src]) => {
+      const el = document.querySelector(`.${cls}`);
+      if (el) {
+        el.innerHTML = `<img src="${src}" alt="" />`;
+      }
+    });
+  }
+
+  initLegendIcons();
   initFromUrl();
 })();
