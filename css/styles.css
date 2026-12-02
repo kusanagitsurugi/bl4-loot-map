@@ -264,6 +264,19 @@ body {
   border-color: var(--rafa);
 }
 
+.chip-dlc {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+  padding: 6px 11px;
+}
+
+.chip-dlc.active {
+  background: rgba(14, 116, 144, 0.55);
+  color: #e0f2fe;
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+
 .layer-toggles {
   display: flex;
   align-items: center;

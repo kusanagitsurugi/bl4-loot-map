@@ -1,12 +1,14 @@
 (function () {
-  const db = window.BL4_LOOT_DB;
-  if (!db) {
+  const rootDb = window.BL4_LOOT_DB;
+  if (!rootDb) {
     alert("Не найдена база данных js/loot_db.js");
     return;
   }
 
-  const MAP_W = db.meta.map_width;
-  const MAP_H = db.meta.map_height;
+  let activeMapKey = "kairos";
+  let db = rootDb;
+  let MAP_W = db.meta.map_width;
+  let MAP_H = db.meta.map_height;
   const STORAGE_KEY = "bl4_farmed_items_v1";
 
   const CATEGORY_LABELS = {
@@ -57,6 +59,18 @@
     return [MAP_H - px[1], px[0]];
   }
 
+  const ICON_PATHS = {
+    story_boss: "assets/icons/story_boss.png",
+    auger_mine: "assets/icons/auger_mine.png",
+    order_bunker: "assets/icons/order_bunker.png",
+    drill_site: "assets/icons/drill_site.png",
+    vault_boss: "assets/icons/vault_boss.png",
+    raid_boss: "assets/icons/raid_boss.png",
+    dlc_boss: "assets/icons/raid_boss.png",
+    encore: "assets/icons/encore.png",
+    fast_travel: "assets/icons/fast_travel.png",
+  };
+
   // Init Leaflet Map
   const map = L.map("map", {
     crs: L.CRS.Simple,
@@ -67,58 +81,122 @@
     attributionControl: true,
   });
 
-  const bounds = [[0, 0], [MAP_H, MAP_W]];
-  L.imageOverlay(db.meta.image, bounds).addTo(map);
-
-  // Overlay 16 HD z=14 chunks (12288x11264 px)
-  const cw = MAP_W / 4;
-  const ch = MAP_H / 4;
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const chunkBounds = [
-        [MAP_H - (r + 1) * ch, c * cw],
-        [MAP_H - r * ch, (c + 1) * cw],
-      ];
-      L.imageOverlay(`assets/chunks/r${r}_c${c}.jpg`, chunkBounds).addTo(map);
-    }
-  }
-
-  map.fitBounds(bounds);
-  map.attributionControl.setPrefix("Borderlands 4 · Кайрос");
-
+  const tileLayer = L.layerGroup().addTo(map);
   const regionLayer = L.layerGroup().addTo(map);
   const bossLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const encoreLayer = L.layerGroup();
   const ftLayer = L.layerGroup();
 
-  // Render region polygons & labels (like Lootlemon / MapGenie)
-  (db.regions || []).forEach((reg) => {
-    if (reg.rings && reg.rings.length) {
-      const latLngRings = reg.rings.map((ring) => ring.map((pt) => pxToLatLng(pt)));
-      const baseWeight = reg.is_parent ? 2.0 : 1.4;
-      const baseOpacity = reg.is_parent ? 0.8 : 0.65;
-      const poly = L.polygon(latLngRings, {
-        color: reg.is_parent ? "#c084fc" : "#9333ea",
-        weight: baseWeight,
-        opacity: baseOpacity,
-        fill: false,
-        interactive: false,
-      });
-      poly.addTo(regionLayer);
+  function renderMapBaseAndOverlays() {
+    tileLayer.clearLayers();
+    regionLayer.clearLayers();
+    encoreLayer.clearLayers();
+    ftLayer.clearLayers();
+    routeLayer.clearLayers();
+
+    MAP_W = db.meta.map_width;
+    MAP_H = db.meta.map_height;
+    const bounds = [[0, 0], [MAP_H, MAP_W]];
+    L.imageOverlay(db.meta.image, bounds).addTo(tileLayer);
+
+    if (activeMapKey === "kairos") {
+      const cw = MAP_W / 4;
+      const ch = MAP_H / 4;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const chunkBounds = [
+            [MAP_H - (r + 1) * ch, c * cw],
+            [MAP_H - r * ch, (c + 1) * cw],
+          ];
+          L.imageOverlay(`assets/chunks/r${r}_c${c}.jpg`, chunkBounds).addTo(tileLayer);
+        }
+      }
+      map.attributionControl.setPrefix("Borderlands 4 · Кайрос");
+    } else {
+      map.attributionControl.setPrefix("Borderlands 4 · DLC 1: Шепчущий ледник");
     }
-    if (reg.center_px) {
-      const label = (reg.ru || reg.en || "").toUpperCase();
-      L.marker(pxToLatLng(reg.center_px), {
-        interactive: false,
+
+    map.fitBounds(bounds);
+
+    (db.regions || []).forEach((reg) => {
+      if (reg.rings && reg.rings.length) {
+        const latLngRings = reg.rings.map((ring) => ring.map((pt) => pxToLatLng(pt)));
+        const baseWeight = reg.is_parent ? 2.0 : 1.4;
+        const baseOpacity = reg.is_parent ? 0.8 : 0.65;
+        L.polygon(latLngRings, {
+          color: reg.is_parent ? "#c084fc" : "#9333ea",
+          weight: baseWeight,
+          opacity: baseOpacity,
+          fill: false,
+          interactive: false,
+        }).addTo(regionLayer);
+      }
+      if (reg.center_px) {
+        const label = (reg.ru || reg.en || "").toUpperCase();
+        L.marker(pxToLatLng(reg.center_px), {
+          interactive: false,
+          icon: L.divIcon({
+            className: "region-label-wrap",
+            html: `<div class="region-label ${reg.is_parent ? "is-parent" : ""}">${escapeHtml(label)}</div>`,
+            iconSize: [0, 0],
+          }),
+        }).addTo(regionLayer);
+      }
+    });
+
+    (db.encores || []).forEach((e) => {
+      L.marker(pxToLatLng(e.px), {
         icon: L.divIcon({
-          className: "region-label-wrap",
-          html: `<div class="region-label ${reg.is_parent ? "is-parent" : ""}">${escapeHtml(label)}</div>`,
-          iconSize: [0, 0],
+          className: "",
+          html: `<div class="mg-encore-pin"><img src="${ICON_PATHS.encore}" alt="" /></div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
         }),
-      }).addTo(regionLayer);
+      })
+        .bindTooltip(`${e.ru}`, { className: "boss-tooltip", offset: [0, -10] })
+        .addTo(encoreLayer);
+    });
+
+    (db.fast_travels || []).forEach((ft) => {
+      L.marker(pxToLatLng(ft.px), {
+        icon: L.divIcon({
+          className: "",
+          html: `<div class="mg-ft-pin"><img src="${ICON_PATHS.fast_travel}" alt="" /></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        }),
+      })
+        .bindTooltip(`Телепорт: ${ft.ru || ft.en}`, { className: "boss-tooltip", offset: [0, -8] })
+        .addTo(ftLayer);
+    });
+
+    const encLbl = document.querySelector("#toggleEncores + span");
+    if (encLbl) encLbl.textContent = `Бис-машины (${(db.encores || []).length})`;
+    const ftLbl = document.querySelector("#toggleFastTravels + span");
+    if (ftLbl) ftLbl.textContent = `Телепорты (${(db.fast_travels || []).length})`;
+  }
+
+  function switchWorldMap(key) {
+    if (key === "glacier" && rootDb.glacier) {
+      activeMapKey = "glacier";
+      db = rootDb.glacier;
+    } else {
+      activeMapKey = "kairos";
+      db = rootDb;
     }
-  });
+    state.selectedBossId = null;
+    document.getElementById("detailsPanel").classList.add("hidden");
+    const dlcBtn = document.getElementById("dlcSwitchBtn");
+    if (dlcBtn) {
+      dlcBtn.classList.toggle("active", activeMapKey === "glacier");
+      dlcBtn.textContent = activeMapKey === "glacier" ? "← Кайрос (основа)" : "❄ DLC 1: Ледник";
+    }
+    renderMapBaseAndOverlays();
+    renderMarkers();
+  }
+
+  renderMapBaseAndOverlays();
 
   const bossMarkers = new Map();
 
@@ -156,18 +234,6 @@
     }
     return true;
   }
-
-  const ICON_PATHS = {
-    story_boss: "assets/icons/story_boss.png",
-    auger_mine: "assets/icons/auger_mine.png",
-    order_bunker: "assets/icons/order_bunker.png",
-    drill_site: "assets/icons/drill_site.png",
-    vault_boss: "assets/icons/vault_boss.png",
-    raid_boss: "assets/icons/raid_boss.png",
-    dlc_boss: "assets/icons/raid_boss.png",
-    encore: "assets/icons/encore.png",
-    fast_travel: "assets/icons/fast_travel.png",
-  };
 
   function createBossIcon(boss, isMatch, isSelected) {
     const rafa = bossHasRafa(boss);
@@ -223,30 +289,7 @@
     document.getElementById("statsBadge").textContent = `Показано боссов: ${matchCount}/${db.bosses.length} · ${db.meta.total_drops} вещей`;
   }
 
-  // Render optional layers
-  db.encores.forEach((e) => {
-    const m = L.marker(pxToLatLng(e.px), {
-      icon: L.divIcon({
-        className: "",
-        html: `<div class="mg-encore-pin"><img src="${ICON_PATHS.encore}" alt="" /></div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-      }),
-    }).bindTooltip(`${e.ru}`, { className: "boss-tooltip", offset: [0, -10] });
-    m.addTo(encoreLayer);
-  });
-
-  db.fast_travels.forEach((ft) => {
-    const m = L.marker(pxToLatLng(ft.px), {
-      icon: L.divIcon({
-        className: "",
-        html: `<div class="mg-ft-pin"><img src="${ICON_PATHS.fast_travel}" alt="" /></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9],
-      }),
-    }).bindTooltip(`Телепорт: ${ft.ru || ft.en}`, { className: "boss-tooltip", offset: [0, -8] });
-    m.addTo(ftLayer);
-  });
+  // Optional layers already rendered inside renderMapBaseAndOverlays()
 
   function selectBoss(bossId, fly = true) {
     const boss = db.bosses.find((b) => b.id === bossId);
@@ -469,7 +512,14 @@
     });
   });
 
-  // Rafa toggle & Clickable Legend
+  // DLC 1 Switch & Rafa toggle & Clickable Legend
+  const dlcSwitchBtn = document.getElementById("dlcSwitchBtn");
+  if (dlcSwitchBtn) {
+    dlcSwitchBtn.addEventListener("click", () => {
+      switchWorldMap(activeMapKey === "kairos" ? "glacier" : "kairos");
+    });
+  }
+
   const rafaBtn = document.getElementById("rafaFilterBtn");
   const legendResetBtn = document.getElementById("legendResetBtn");
 
@@ -588,6 +638,10 @@
   // Restore state from URL on load
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
+    const dlc = params.get("dlc");
+    if (dlc === "glacier") {
+      switchWorldMap("glacier");
+    }
     const q = params.get("q");
     const cat = params.get("cat");
     const type = params.get("type");
