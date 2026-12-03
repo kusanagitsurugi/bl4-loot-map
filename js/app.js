@@ -30,6 +30,7 @@
     category: "all",
     bossType: "all",
     onlyRafa: false,
+    onlyPearl: false,
     selectedBossId: null,
     farmed: loadFarmed(),
   };
@@ -204,8 +205,13 @@
     return boss.drops.some((d) => d.rafa_bis);
   }
 
+  function bossHasPearl(boss) {
+    return boss.drops.some((d) => d.rarity === "pearlescent");
+  }
+
   function bossMatchesFilters(boss) {
     if (state.onlyRafa && !bossHasRafa(boss)) return false;
+    if (state.onlyPearl && !bossHasPearl(boss)) return false;
     if (state.bossType !== "all") {
       if (state.bossType === "raid_dlc") {
         if (boss.type !== "raid_boss" && boss.type !== "dlc_boss") return false;
@@ -226,7 +232,13 @@
         boss.subzone_ru,
         boss.subzone_en,
         boss.type_ru,
-        ...boss.drops.flatMap((d) => [d.ru, d.en, d.manufacturer, d.perk]),
+        ...boss.drops.flatMap((d) => [
+          d.ru,
+          d.en,
+          d.manufacturer,
+          d.perk,
+          d.rarity === "pearlescent" ? "перламутр перламутровый перламутровая pearlescent" : "легендарный legendary",
+        ]),
       ]
         .join(" ")
         .toLowerCase();
@@ -410,44 +422,56 @@
     }
 
     const hits = [];
+    const worldEntries = [
+      { mapKey: "kairos", label: "", bosses: rootDb.bosses || [] },
+      ...(rootDb.glacier ? [{ mapKey: "glacier", label: " [DLC 1]", bosses: rootDb.glacier.bosses || [] }] : []),
+    ];
 
-    // 1. Match drops
-    db.bosses.forEach((b) => {
-      b.drops.forEach((d) => {
-        const hay = `${d.ru} ${d.en} ${d.manufacturer} ${d.perk}`.toLowerCase();
-        if (hay.includes(q)) {
-          hits.push({
-            kind: d.rarity === "pearlescent" ? "pearl" : "item",
-            tag: d.rarity === "pearlescent" ? "Перламутр" : CATEGORY_LABELS[d.category] || "Лут",
-            title: d.ru && d.ru !== d.en ? `${d.ru} (${d.en})` : d.en,
-            sub: `Босс: ${b.ru || b.en} · ${b.region_ru || b.region_en}`,
-            bossId: b.id,
-          });
-        }
+    // 1. Match drops across Kairos & DLC 1
+    worldEntries.forEach(({ mapKey, label, bosses }) => {
+      bosses.forEach((b) => {
+        b.drops.forEach((d) => {
+          const rarWords = d.rarity === "pearlescent" ? "перламутр перламутровый перламутровая pearlescent" : "легендарный legendary";
+          const hay = `${d.ru} ${d.en} ${d.manufacturer} ${d.perk} ${rarWords}`.toLowerCase();
+          if (hay.includes(q)) {
+            hits.push({
+              kind: d.rarity === "pearlescent" ? "pearl" : "item",
+              tag: d.rarity === "pearlescent" ? "Перламутр" : CATEGORY_LABELS[d.category] || "Лут",
+              title: d.ru && d.ru !== d.en ? `${d.ru} (${d.en})` : d.en,
+              sub: `Босс: ${b.ru || b.en} · ${b.region_ru || b.region_en}${label}`,
+              bossId: b.id,
+              mapKey,
+            });
+          }
+        });
       });
     });
 
-    // 2. Match bosses & locations
-    db.bosses.forEach((b) => {
-      const hayBoss = `${b.ru} ${b.en}`.toLowerCase();
-      const hayReg = `${b.region_ru} ${b.region_en} ${b.subzone_ru} ${b.subzone_en}`.toLowerCase();
-      if (hayBoss.includes(q)) {
-        hits.push({
-          kind: "boss",
-          tag: "Босс",
-          title: b.ru && b.ru !== b.en ? `${b.ru} (${b.en})` : b.en,
-          sub: `${b.region_ru || b.region_en}${b.subzone_ru ? " · " + b.subzone_ru : ""}`,
-          bossId: b.id,
-        });
-      } else if (hayReg.includes(q)) {
-        hits.push({
-          kind: "region",
-          tag: "Локация",
-          title: `${b.region_ru || b.region_en}${b.subzone_ru ? " · " + b.subzone_ru : ""}`,
-          sub: `Босс: ${b.ru || b.en}`,
-          bossId: b.id,
-        });
-      }
+    // 2. Match bosses & locations across Kairos & DLC 1
+    worldEntries.forEach(({ mapKey, label, bosses }) => {
+      bosses.forEach((b) => {
+        const hayBoss = `${b.ru} ${b.en}`.toLowerCase();
+        const hayReg = `${b.region_ru} ${b.region_en} ${b.subzone_ru} ${b.subzone_en}`.toLowerCase();
+        if (hayBoss.includes(q)) {
+          hits.push({
+            kind: "boss",
+            tag: "Босс",
+            title: b.ru && b.ru !== b.en ? `${b.ru} (${b.en})` : b.en,
+            sub: `${b.region_ru || b.region_en}${b.subzone_ru ? " · " + b.subzone_ru : ""}${label}`,
+            bossId: b.id,
+            mapKey,
+          });
+        } else if (hayReg.includes(q)) {
+          hits.push({
+            kind: "region",
+            tag: "Локация",
+            title: `${b.region_ru || b.region_en}${b.subzone_ru ? " · " + b.subzone_ru : ""}`,
+            sub: `Босс: ${b.ru || b.en}${label}`,
+            bossId: b.id,
+            mapKey,
+          });
+        }
+      });
     });
 
     dropdown.innerHTML = "";
@@ -466,6 +490,9 @@
         `;
         row.addEventListener("click", () => {
           dropdown.classList.add("hidden");
+          if (h.mapKey && h.mapKey !== activeMapKey) {
+            switchWorldMap(h.mapKey);
+          }
           selectBoss(h.bossId, true);
         });
         dropdown.appendChild(row);
@@ -517,6 +544,15 @@
   if (dlcSwitchBtn) {
     dlcSwitchBtn.addEventListener("click", () => {
       switchWorldMap(activeMapKey === "kairos" ? "glacier" : "kairos");
+    });
+  }
+
+  const pearlBtn = document.getElementById("pearlFilterBtn");
+  if (pearlBtn) {
+    pearlBtn.addEventListener("click", () => {
+      state.onlyPearl = !state.onlyPearl;
+      pearlBtn.classList.toggle("active", state.onlyPearl);
+      renderMarkers();
     });
   }
 

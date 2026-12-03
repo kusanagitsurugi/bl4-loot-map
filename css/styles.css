@@ -277,6 +277,19 @@ body {
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
 }
 
+.chip-pearl {
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #67e8f9;
+  padding: 6px 11px;
+}
+
+.chip-pearl.active {
+  background: rgba(8, 145, 178, 0.45);
+  color: #ecfeff;
+  border-color: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.4);
+}
+
 .layer-toggles {
   display: flex;
   align-items: center;
