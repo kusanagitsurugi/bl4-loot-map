@@ -113,14 +113,18 @@
           L.imageOverlay(`assets/chunks/r${r}_c${c}.jpg`, chunkBounds).addTo(tileLayer);
         }
       }
-      map.attributionControl.setPrefix("Borderlands 4 · Кайрос");
-    } else if (activeMapKey === "providence") {
-      map.attributionControl.setPrefix("Borderlands 4 · DLC 2: Остров Провиденс");
-    } else if (activeMapKey === "zanes_arcade") {
-      map.attributionControl.setPrefix("Borderlands 4 · BP 3: Аркада Зейна");
-    } else {
-      map.attributionControl.setPrefix("Borderlands 4 · DLC 1: Шепчущий ледник");
     }
+    const mapTitles = {
+      kairos: "Borderlands 4 · Кайрос",
+      glacier: "Borderlands 4 · DLC 1: Шепчущий ледник",
+      providence: "Borderlands 4 · DLC 2: Остров Провиденс",
+      zanes_arcade: "Borderlands 4 · BP 3: Аркада Зейна",
+      harp: "Borderlands 4 · BP 4: Токсичный оскал",
+      viola: "Borderlands 4 · BP 5: Тёмная сторона Элписа",
+      raid2: "Borderlands 4 · Рейд: Логово Подчинителей",
+      tuba: "Borderlands 4 · Тейкдаун: Бездна Адрона",
+    };
+    map.attributionControl.setPrefix(mapTitles[activeMapKey] || "Borderlands 4");
 
     map.fitBounds(bounds);
 
@@ -183,24 +187,17 @@
   }
 
   function switchWorldMap(key, shouldSync = true) {
-    if (key === "glacier" && rootDb.glacier) {
-      activeMapKey = "glacier";
-      db = rootDb.glacier;
-    } else if (key === "providence" && rootDb.providence) {
-      activeMapKey = "providence";
-      db = rootDb.providence;
-    } else if (key === "zanes_arcade" && rootDb.zanes_arcade) {
-      activeMapKey = "zanes_arcade";
-      db = rootDb.zanes_arcade;
+    if (key !== "kairos" && rootDb[key] && rootDb[key].bosses) {
+      activeMapKey = key;
+      db = rootDb[key];
     } else {
       activeMapKey = "kairos";
       db = rootDb;
     }
     state.selectedBossId = null;
     document.getElementById("detailsPanel").classList.add("hidden");
-    document.querySelectorAll("#worldSwitcher .chip").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.world === activeMapKey);
-    });
+    const worldSel = document.getElementById("worldSelect");
+    if (worldSel) worldSel.value = activeMapKey;
     renderMapBaseAndOverlays();
     renderMarkers();
     if (shouldSync) syncUrl();
@@ -457,6 +454,10 @@
       ...(rootDb.glacier ? [{ mapKey: "glacier", label: " [DLC 1]", bosses: rootDb.glacier.bosses || [] }] : []),
       ...(rootDb.providence ? [{ mapKey: "providence", label: " [DLC 2]", bosses: rootDb.providence.bosses || [] }] : []),
       ...(rootDb.zanes_arcade ? [{ mapKey: "zanes_arcade", label: " [BP 3]", bosses: rootDb.zanes_arcade.bosses || [] }] : []),
+      ...(rootDb.harp ? [{ mapKey: "harp", label: " [BP 4]", bosses: rootDb.harp.bosses || [] }] : []),
+      ...(rootDb.viola ? [{ mapKey: "viola", label: " [BP 5]", bosses: rootDb.viola.bosses || [] }] : []),
+      ...(rootDb.raid2 ? [{ mapKey: "raid2", label: " [Рейд 2]", bosses: rootDb.raid2.bosses || [] }] : []),
+      ...(rootDb.tuba ? [{ mapKey: "tuba", label: " [Тейкдаун]", bosses: rootDb.tuba.bosses || [] }] : []),
     ];
 
     // 1. Match drops across Kairos & DLC 1
@@ -572,11 +573,12 @@
   });
 
   // World Switcher & Pearl / Rafa toggles & Clickable Legend
-  document.querySelectorAll("#worldSwitcher .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      switchWorldMap(btn.dataset.world);
+  const worldSelect = document.getElementById("worldSelect");
+  if (worldSelect) {
+    worldSelect.addEventListener("change", () => {
+      switchWorldMap(worldSelect.value);
     });
-  });
+  }
 
   const pearlBtn = document.getElementById("pearlFilterBtn");
   if (pearlBtn) {
@@ -805,7 +807,7 @@
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const dlc = params.get("dlc");
-    if (dlc === "glacier" || dlc === "providence" || dlc === "zanes_arcade") {
+    if (dlc && rootDb[dlc] && rootDb[dlc].bosses) {
       switchWorldMap(dlc, false);
     }
     const q = params.get("q");

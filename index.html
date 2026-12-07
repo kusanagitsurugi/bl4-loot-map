@@ -35,15 +35,16 @@
     </div>
 
     <div class="topbar-actions">
-      <div class="world-switcher" id="worldSwitcher" title="Переключить карту мира">
-        <button class="chip chip-dlc active" data-world="kairos">Кайрос</button>
-        <button class="chip chip-dlc" data-world="glacier">❄ Ледник</button>
-        <button class="chip chip-dlc" data-world="providence">🏝 Провиденс</button>
-        <button class="chip chip-dlc" data-world="zanes_arcade">🕹 Аркада Зейна</button>
-      </div>
-      <button id="bpCatalogBtn" class="chip chip-dlc" title="Боссы и лут Bounty Pack 4 и 5 (вне карт)">
-        📦 BP 4–5
-      </button>
+      <select id="worldSelect" class="world-select" title="Выбрать карту мира или DLC">
+        <option value="kairos">🗺 Кайрос (основа · 51)</option>
+        <option value="glacier">❄ DLC 1: Ледник (7)</option>
+        <option value="providence">🏝 DLC 2: Провиденс (15)</option>
+        <option value="zanes_arcade">🕹 BP 3: Аркада Зейна (4)</option>
+        <option value="harp">☣ BP 4: Токсичный оскал (4)</option>
+        <option value="viola">🌑 BP 5: Элпис (3)</option>
+        <option value="raid2">⚔ Рейд: Подчинители (1)</option>
+        <option value="tuba">🌋 Тейкдаун: Абисс (1)</option>
+      </select>
       <button id="pearlFilterBtn" class="chip chip-pearl" title="Показать только боссов с перламутровым лутом">
         💎 Перламутр
       </button>

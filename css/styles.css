@@ -264,6 +264,24 @@ body {
   border-color: var(--rafa);
 }
 
+.world-select {
+  background: #071726;
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.world-select:hover,
+.world-select:focus {
+  border-color: #38bdf8;
+  background: #0b2338;
+}
+
 .world-switcher {
   display: inline-flex;
   align-items: center;
