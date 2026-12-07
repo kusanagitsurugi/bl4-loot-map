@@ -264,6 +264,22 @@ body {
   border-color: var(--rafa);
 }
 
+.world-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #071726;
+  border: 1px solid #17344d;
+  padding: 2px;
+  border-radius: 999px;
+}
+
+.world-switcher .chip-dlc {
+  border-color: transparent;
+  background: transparent;
+  padding: 4px 10px;
+}
+
 .chip-dlc {
   border-color: rgba(56, 189, 248, 0.5);
   color: #bae6fd;
@@ -771,6 +787,126 @@ body {
   background: rgba(250, 204, 21, 0.18);
   color: var(--rafa);
   font-weight: 700;
+}
+
+.badge-pearl {
+  background: rgba(0, 229, 255, 0.16);
+  color: var(--pearlescent);
+  font-weight: 700;
+}
+
+.badge-phase {
+  background: rgba(168, 85, 247, 0.22);
+  color: #e9d5ff;
+  font-weight: 600;
+}
+
+.badge-world-drop {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.badge-dlc {
+  background: rgba(14, 165, 233, 0.2);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-weight: 600;
+}
+
+/* Pearl Catalog Modal */
+.pearl-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 10, 18, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+
+.pearl-modal.hidden {
+  display: none;
+}
+
+.pearl-modal-card {
+  width: min(920px, 100%);
+  max-height: 85vh;
+  background: var(--panel);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.pearl-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--panel-border);
+  background: #061421;
+}
+
+.pearl-modal-head h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--pearlescent);
+}
+
+.pearl-modal-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pearl-catalog-list {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.pearl-cat-item {
+  background: #0a1f32;
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pearl-cat-item.is-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.pearl-cat-item.is-clickable:hover {
+  border-color: var(--pearlescent);
+  transform: translateY(-1px);
+}
+
+.pearl-cat-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ecfeff;
+}
+
+.pearl-cat-source {
+  font-size: 11.5px;
+  color: #7dd3fc;
+}
+
+.pearl-cat-perk {
+  font-size: 11.5px;
+  color: #cbdbe8;
+  line-height: 1.35;
 }
 
 .drop-perk {

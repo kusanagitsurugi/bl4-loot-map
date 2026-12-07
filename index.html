@@ -35,11 +35,20 @@
     </div>
 
     <div class="topbar-actions">
-      <button id="dlcSwitchBtn" class="chip chip-dlc" title="Переключиться на DLC 1: Шепчущий ледник">
-        ❄ DLC 1: Ледник
+      <div class="world-switcher" id="worldSwitcher" title="Переключить карту мира">
+        <button class="chip chip-dlc active" data-world="kairos">Кайрос</button>
+        <button class="chip chip-dlc" data-world="glacier">❄ Ледник</button>
+        <button class="chip chip-dlc" data-world="providence">🏝 Провиденс</button>
+        <button class="chip chip-dlc" data-world="zanes_arcade">🕹 Аркада Зейна</button>
+      </div>
+      <button id="bpCatalogBtn" class="chip chip-dlc" title="Боссы и лут Bounty Pack 4 и 5 (вне карт)">
+        📦 BP 4–5
       </button>
       <button id="pearlFilterBtn" class="chip chip-pearl" title="Показать только боссов с перламутровым лутом">
         💎 Перламутр
+      </button>
+      <button id="pearlCatalogBtn" class="chip chip-pearl" title="Открыть полный список всех 23 перламутровых вещей">
+        💎 Все 23
       </button>
       <button id="rafaFilterBtn" class="chip chip-rafa" title="Показать только боссов с топ-лутом для Рафы">
         ★ Для Рафы
@@ -104,6 +113,14 @@
           <span class="meta-label">Бис-машина:</span>
           <span id="panelEncore" class="meta-val"></span>
         </div>
+        <div id="panelDlcRow" class="meta-row hidden">
+          <span class="meta-label">Дополнение:</span>
+          <span id="panelDlc" class="meta-val"></span>
+        </div>
+        <div id="panelQuestRow" class="meta-row hidden">
+          <span class="meta-label">Задание:</span>
+          <span id="panelQuest" class="meta-val"></span>
+        </div>
       </div>
 
       <div id="panelAccessBox" class="access-box">
@@ -135,6 +152,32 @@
       <div class="legend-row" data-type="rafa"><span class="dot dot-rafa"></span> ★ Есть топ-лут для Рафы</div>
     </div>
   </main>
+
+  <div id="pearlModal" class="pearl-modal hidden" role="dialog" aria-modal="true">
+    <div class="pearl-modal-card">
+      <div class="pearl-modal-head">
+        <div>
+          <h2>💎 Перламутровый лут Borderlands 4</h2>
+          <p class="pearl-modal-sub">Все 23 перламутровые пушки: закреплённые на картах и мировые / ивентовые дропы</p>
+        </div>
+        <button id="closePearlModalBtn" class="close-panel-btn" title="Закрыть">&times;</button>
+      </div>
+      <div id="pearlCatalogList" class="pearl-catalog-list"></div>
+    </div>
+  </div>
+
+  <div id="bpModal" class="pearl-modal hidden" role="dialog" aria-modal="true">
+    <div class="pearl-modal-card">
+      <div class="pearl-modal-head">
+        <div>
+          <h2>📦 Bounty Pack 4–5 (вне основных карт)</h2>
+          <p class="pearl-modal-sub">Боссы, задания и закреплённый лут дополнений Murders & Acquisitions и Amara and the Vile Shadows</p>
+        </div>
+        <button id="closeBpModalBtn" class="close-panel-btn" title="Закрыть">&times;</button>
+      </div>
+      <div id="bpCatalogList" class="pearl-catalog-list"></div>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden">Ссылка скопирована!</div>
 

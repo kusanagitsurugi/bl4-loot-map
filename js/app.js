@@ -114,6 +114,10 @@
         }
       }
       map.attributionControl.setPrefix("Borderlands 4 · Кайрос");
+    } else if (activeMapKey === "providence") {
+      map.attributionControl.setPrefix("Borderlands 4 · DLC 2: Остров Провиденс");
+    } else if (activeMapKey === "zanes_arcade") {
+      map.attributionControl.setPrefix("Borderlands 4 · BP 3: Аркада Зейна");
     } else {
       map.attributionControl.setPrefix("Borderlands 4 · DLC 1: Шепчущий ледник");
     }
@@ -178,23 +182,28 @@
     if (ftLbl) ftLbl.textContent = `Телепорты (${(db.fast_travels || []).length})`;
   }
 
-  function switchWorldMap(key) {
+  function switchWorldMap(key, shouldSync = true) {
     if (key === "glacier" && rootDb.glacier) {
       activeMapKey = "glacier";
       db = rootDb.glacier;
+    } else if (key === "providence" && rootDb.providence) {
+      activeMapKey = "providence";
+      db = rootDb.providence;
+    } else if (key === "zanes_arcade" && rootDb.zanes_arcade) {
+      activeMapKey = "zanes_arcade";
+      db = rootDb.zanes_arcade;
     } else {
       activeMapKey = "kairos";
       db = rootDb;
     }
     state.selectedBossId = null;
     document.getElementById("detailsPanel").classList.add("hidden");
-    const dlcBtn = document.getElementById("dlcSwitchBtn");
-    if (dlcBtn) {
-      dlcBtn.classList.toggle("active", activeMapKey === "glacier");
-      dlcBtn.textContent = activeMapKey === "glacier" ? "← Кайрос (основа)" : "❄ DLC 1: Ледник";
-    }
+    document.querySelectorAll("#worldSwitcher .chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.world === activeMapKey);
+    });
     renderMapBaseAndOverlays();
     renderMarkers();
+    if (shouldSync) syncUrl();
   }
 
   renderMapBaseAndOverlays();
@@ -232,6 +241,8 @@
         boss.subzone_ru,
         boss.subzone_en,
         boss.type_ru,
+        boss.dlc || "",
+        boss.quest || "",
         ...boss.drops.flatMap((d) => [
           d.ru,
           d.en,
@@ -328,6 +339,21 @@
     document.getElementById("panelLocation").textContent = locParts.join(" · ");
     document.getElementById("panelEncore").textContent = boss.big_encore ? "Да (рядом)" : "Уточняйте по сюжету";
 
+    const dlcRow = document.getElementById("panelDlcRow");
+    const questRow = document.getElementById("panelQuestRow");
+    if (boss.dlc) {
+      document.getElementById("panelDlc").textContent = boss.dlc;
+      dlcRow.classList.remove("hidden");
+    } else {
+      dlcRow.classList.add("hidden");
+    }
+    if (boss.quest) {
+      document.getElementById("panelQuest").textContent = boss.quest;
+      questRow.classList.remove("hidden");
+    } else {
+      questRow.classList.add("hidden");
+    }
+
     // Access guide & nearest Fast Travel route
     const accessEl = document.getElementById("panelAccessText");
     const showFtBtn = document.getElementById("showFtBtn");
@@ -383,6 +409,10 @@
         <div class="drop-badges">
           <span class="badge-mini">${escapeHtml(catLabel)}</span>
           <span class="badge-mini">${escapeHtml(d.manufacturer)}</span>
+          ${d.dlc || boss.dlc ? `<span class="badge-mini badge-dlc">${escapeHtml(d.dlc || boss.dlc)}</span>` : ""}
+          ${d.rarity === "pearlescent" ? `<span class="badge-mini badge-pearl">💎 Перламутр</span>` : ""}
+          ${d.phase ? `<span class="badge-mini badge-phase">${escapeHtml(d.phase)}</span>` : ""}
+          ${d.world_drop ? `<span class="badge-mini badge-world-drop">Мировой дроп</span>` : ""}
           ${d.rafa_bis ? `<span class="badge-mini badge-rafa">★ Топ для Рафы</span>` : ""}
         </div>
         <div class="drop-perk">${escapeHtml(d.perk)}</div>
@@ -425,6 +455,8 @@
     const worldEntries = [
       { mapKey: "kairos", label: "", bosses: rootDb.bosses || [] },
       ...(rootDb.glacier ? [{ mapKey: "glacier", label: " [DLC 1]", bosses: rootDb.glacier.bosses || [] }] : []),
+      ...(rootDb.providence ? [{ mapKey: "providence", label: " [DLC 2]", bosses: rootDb.providence.bosses || [] }] : []),
+      ...(rootDb.zanes_arcade ? [{ mapKey: "zanes_arcade", label: " [BP 3]", bosses: rootDb.zanes_arcade.bosses || [] }] : []),
     ];
 
     // 1. Match drops across Kairos & DLC 1
@@ -539,13 +571,12 @@
     });
   });
 
-  // DLC 1 Switch & Rafa toggle & Clickable Legend
-  const dlcSwitchBtn = document.getElementById("dlcSwitchBtn");
-  if (dlcSwitchBtn) {
-    dlcSwitchBtn.addEventListener("click", () => {
-      switchWorldMap(activeMapKey === "kairos" ? "glacier" : "kairos");
+  // World Switcher & Pearl / Rafa toggles & Clickable Legend
+  document.querySelectorAll("#worldSwitcher .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchWorldMap(btn.dataset.world);
     });
-  }
+  });
 
   const pearlBtn = document.getElementById("pearlFilterBtn");
   if (pearlBtn) {
@@ -553,6 +584,103 @@
       state.onlyPearl = !state.onlyPearl;
       pearlBtn.classList.toggle("active", state.onlyPearl);
       renderMarkers();
+      syncUrl();
+    });
+  }
+
+  const pearlModal = document.getElementById("pearlModal");
+  const pearlCatalogBtn = document.getElementById("pearlCatalogBtn");
+  const closePearlModalBtn = document.getElementById("closePearlModalBtn");
+  const pearlCatalogList = document.getElementById("pearlCatalogList");
+
+  function openPearlCatalog() {
+    const items = rootDb.pearlescent_catalog || [];
+    pearlCatalogList.innerHTML = "";
+    items.forEach((p) => {
+      const el = document.createElement("div");
+      el.className = `pearl-cat-item ${p.boss_id ? "is-clickable" : ""}`;
+      const catLabel = CATEGORY_LABELS[p.category] || p.category;
+      el.innerHTML = `
+        <div class="pearl-cat-title">${escapeHtml(p.ru || p.en)}</div>
+        <div class="drop-badges">
+          <span class="badge-mini">${escapeHtml(catLabel)}</span>
+          <span class="badge-mini">${escapeHtml(p.manufacturer)}</span>
+          ${p.dlc ? `<span class="badge-mini badge-dlc">${escapeHtml(p.dlc)}</span>` : ""}
+          ${p.world_drop ? `<span class="badge-mini badge-world-drop">Мировой дроп</span>` : ""}
+          ${p.boss_id ? `<span class="badge-mini badge-pearl">На карте →</span>` : `<span class="badge-mini">Вне карты</span>`}
+        </div>
+        <div class="pearl-cat-source">Источник: ${escapeHtml(p.source_ru)}</div>
+        <div class="pearl-cat-perk">${escapeHtml(p.perk)}</div>
+      `;
+      if (p.boss_id) {
+        el.addEventListener("click", () => {
+          pearlModal.classList.add("hidden");
+          if (p.map_key && p.map_key !== activeMapKey) {
+            switchWorldMap(p.map_key);
+          }
+          selectBoss(p.boss_id, true);
+        });
+      }
+      pearlCatalogList.appendChild(el);
+    });
+    pearlModal.classList.remove("hidden");
+  }
+
+  if (pearlCatalogBtn && pearlModal) {
+    pearlCatalogBtn.addEventListener("click", openPearlCatalog);
+    closePearlModalBtn.addEventListener("click", () => pearlModal.classList.add("hidden"));
+    pearlModal.addEventListener("click", (e) => {
+      if (e.target === pearlModal) pearlModal.classList.add("hidden");
+    });
+  }
+
+  const bpModal = document.getElementById("bpModal");
+  const bpCatalogBtn = document.getElementById("bpCatalogBtn");
+  const closeBpModalBtn = document.getElementById("closeBpModalBtn");
+  const bpCatalogList = document.getElementById("bpCatalogList");
+
+  function openBpCatalog() {
+    const bosses = rootDb.bounty_packs_extra || [];
+    bpCatalogList.innerHTML = "";
+    bosses.forEach((b) => {
+      const el = document.createElement("div");
+      el.className = "pearl-cat-item";
+      const dropsHtml = (b.drops || [])
+        .map((d) => {
+          const catLabel = CATEGORY_LABELS[d.category] || d.category;
+          const isPearl = d.rarity === "pearlescent";
+          return `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08)">
+            <div style="font-weight:700;color:${isPearl ? "#67e8f9" : "#ffba5a"}">${escapeHtml(d.ru || d.en)}</div>
+            <div class="drop-badges" style="margin-top:3px">
+              <span class="badge-mini">${escapeHtml(catLabel)}</span>
+              <span class="badge-mini">${escapeHtml(d.manufacturer)}</span>
+              ${isPearl ? `<span class="badge-mini badge-pearl">💎 Перламутр</span>` : ""}
+              ${d.rafa_bis ? `<span class="badge-mini badge-rafa">★ Топ для Рафы</span>` : ""}
+            </div>
+            <div class="pearl-cat-perk" style="margin-top:4px">${escapeHtml(d.perk)}</div>
+          </div>`;
+        })
+        .join("");
+
+      el.innerHTML = `
+        <div class="pearl-cat-title">${escapeHtml(b.ru || b.en)}</div>
+        <div class="drop-badges">
+          <span class="badge-mini badge-dlc">${escapeHtml(b.dlc)}</span>
+          <span class="badge-mini">${escapeHtml(b.region_ru || "")}</span>
+        </div>
+        <div class="pearl-cat-source">Задание: ${escapeHtml(b.quest || b.access)}</div>
+        ${dropsHtml}
+      `;
+      bpCatalogList.appendChild(el);
+    });
+    bpModal.classList.remove("hidden");
+  }
+
+  if (bpCatalogBtn && bpModal) {
+    bpCatalogBtn.addEventListener("click", openBpCatalog);
+    closeBpModalBtn.addEventListener("click", () => bpModal.classList.add("hidden"));
+    bpModal.addEventListener("click", (e) => {
+      if (e.target === bpModal) bpModal.classList.add("hidden");
     });
   }
 
@@ -631,10 +759,12 @@
   function syncUrl() {
     try {
       const params = new URLSearchParams();
+      if (activeMapKey !== "kairos") params.set("dlc", activeMapKey);
       if (state.selectedBossId) params.set("boss", state.selectedBossId);
       if (state.query.trim()) params.set("q", state.query.trim());
       if (state.category !== "all") params.set("cat", state.category);
       if (state.bossType !== "all") params.set("type", state.bossType);
+      if (state.onlyPearl) params.set("pearl", "1");
       if (state.onlyRafa) params.set("rafa", "1");
       const qs = params.toString();
       const newUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -675,12 +805,13 @@
   function initFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const dlc = params.get("dlc");
-    if (dlc === "glacier") {
-      switchWorldMap("glacier");
+    if (dlc === "glacier" || dlc === "providence" || dlc === "zanes_arcade") {
+      switchWorldMap(dlc, false);
     }
     const q = params.get("q");
     const cat = params.get("cat");
     const type = params.get("type");
+    const pearl = params.get("pearl");
     const rafa = params.get("rafa");
     const boss = params.get("boss");
 
@@ -699,6 +830,10 @@
     }
     if (type) {
       state.bossType = type;
+    }
+    if (pearl === "1") {
+      state.onlyPearl = true;
+      if (pearlBtn) pearlBtn.classList.add("active");
     }
     if (rafa === "1") {
       state.onlyRafa = true;
